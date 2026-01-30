@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>台股法人成交量查詢</title>
+  <style>
+    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif; background:#f6f7f9; margin:0; padding:16px; }
+    h1 { font-size:1.4rem; margin-bottom:12px; }
+    .card { background:#fff; border-radius:12px; padding:16px; box-shadow:0 4px 12px rgba(0,0,0,.08); margin-bottom:16px; }
+    label { font-weight:600; display:block; margin-top:8px; }
+    input, select, button { width:100%; padding:10px; margin-top:6px; border-radius:8px; border:1px solid #ccc; font-size:1rem; }
+    button { background:#2563eb; color:#fff; border:none; margin-top:12px; }
+    button:active { opacity:.85; }
+    table { width:100%; border-collapse:collapse; margin-top:12px; }
+    th, td { padding:8px; border-bottom:1px solid #eee; text-align:right; }
+    th { text-align:left; }
+    .hint { font-size:.85rem; color:#666; }
+  </style>
+</head>
+<body>
+  <h1>📈 台股法人成交量分析</h1>
+
+  <div class="card">
+    <label>股票代號</label>
+    <input id="stock" placeholder="例如：2330" />
+
+    <label>查詢日期</label>
+    <input id="date" type="date" />
+
+    <button onclick="queryData()">查詢</button>
+    <div class="hint">資料來源：證交所 / 櫃買中心（公開資料）</div>
+  </div>
+
+  <div class="card" id="result" style="display:none;">
+    <h2 id="title"></h2>
+    <table>
+      <tr><th>法人別</th><th>成交量</th></tr>
+      <tr><td>外資</td><td id="foreign">-</td></tr>
+      <tr><td>投信</td><td id="trust">-</td></tr>
+      <tr><td>自營商</td><td id="dealer">-</td></tr>
+      <tr><td>官股(概估)</td><td id="gov">-</td></tr>
+      <tr><td>當沖</td><td id="daytrade">-</td></tr>
+    </table>
+    <div class="hint">※ 官股、當沖為推估型資料，非官方直接欄位</div>
+  </div>
+
+<script>
+async function queryData() {
+  const stock = document.getElementById('stock').value.trim();
+  const date = document.getElementById('date').value;
+  if (!stock || !date) {
+    alert('請輸入股票代號與日期');
+    return;
+  }
+
+  document.getElementById('result').style.display = 'block';
+  document.getElementById('title').innerText = `${stock}｜${date}`;
+
+  // ⚠️ 實務上需透過後端 proxy 解決 CORS，這裡是結構示範
+  // 證交所三大法人 API（CSV）
+  const url = `https://www.twse.com.tw/rwd/zh/fund/T86?date=${date.replace(/-/g,'')}&selectType=ALL&response=json`;
+
+  try {
+    const res = await fetch(url);
+    const data = await res.json();
+    const row = data.data.find(r => r[0] === stock);
+    if (!row) throw '查無資料';
+
+    document.getElementById('foreign').innerText = row[4];
+    document.getElementById('trust').innerText = row[7];
+    document.getElementById('dealer').innerText = row[10];
+
+    // 以下為示意推估
+    document.getElementById('gov').innerText = '—';
+    document.getElementById('daytrade').innerText = '—';
+
+  } catch (e) {
+    alert('查詢失敗，可能為非交易日或 CORS 限制');
+  }
+}
+</script>
+</body>
+</html>
